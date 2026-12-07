@@ -31,8 +31,9 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Build Android APK
+      - name: Sync Latest Plugin Template into Mobile App & Build APK
         run: |
+          python3 scripts/sync_plugin_to_app.py
           cd mobile-app
           npm install
           npx cap add android

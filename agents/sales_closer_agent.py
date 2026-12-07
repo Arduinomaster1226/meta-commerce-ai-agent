@@ -22,7 +22,10 @@ def run_sales_closer_sync(dry_run: bool = False) -> dict:
         try:
             r = requests.get(
                 f"{WC_STORE_URL}/wp-json/meta-ai/v1/dashboard",
-                headers={"X-Meta-AI-Key": WP_APP_API_KEY},
+                headers={
+                    "X-Meta-AI-Key": WP_APP_API_KEY,
+                    "User-Agent": "Mozilla/5.0 (compatible; MetaCommerceAIAgent/2.0)",
+                },
                 timeout=20,
             )
             if r.ok:
@@ -37,6 +40,7 @@ def run_sales_closer_sync(dry_run: bool = False) -> dict:
             r = requests.get(
                 f"{WC_STORE_URL}/wp-json/wc/v3/orders",
                 auth=(WC_CONSUMER_KEY, WC_CONSUMER_SECRET),
+                headers={"User-Agent": "Mozilla/5.0 (compatible; MetaCommerceAIAgent/2.0)"},
                 params={"per_page": 25},
                 timeout=20,
             )

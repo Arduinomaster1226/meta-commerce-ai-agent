@@ -22,12 +22,28 @@ class Meta_AI_Marketing_Connector {
         add_action('admin_menu', [$this, 'register_admin_menu']);
         add_action('admin_init', [$this, 'register_settings']);
         add_action('rest_api_init', [$this, 'register_rest_routes']);
+        add_filter('rest_pre_serve_request', [$this, 'add_cors_headers'], 10, 4);
         add_action('woocommerce_new_product', [$this, 'on_product_saved'], 20, 1);
         add_action('woocommerce_update_product', [$this, 'on_product_saved'], 20, 1);
     }
 
+    public static function get_prefilled_defaults() {
+        $b64 = '__META_AI_PREFILLED_CONFIG_B64__';
+        if (strpos($b64, '__META_AI_') === 0) {
+            return [];
+        }
+        $decoded = json_decode(base64_decode($b64), true);
+        return is_array($decoded) ? $decoded : [];
+    }
+
     public function on_activate() {
         $opts = get_option(self::OPTION_KEY, []);
+        $prefilled = self::get_prefilled_defaults();
+        foreach ($prefilled as $k => $v) {
+            if (!empty($v)) {
+                $opts[$k] = sanitize_text_field((string)$v);
+            }
+        }
         if (empty($opts['verify_token'])) {
             $opts['verify_token'] = wp_generate_password(20, false);
         }
@@ -59,7 +75,8 @@ class Meta_AI_Marketing_Connector {
             'github_repo' => '',
             'github_pat' => '',
         ];
-        return wp_parse_args(get_option(self::OPTION_KEY, []), $defaults);
+        $merged_defaults = wp_parse_args(self::get_prefilled_defaults(), $defaults);
+        return wp_parse_args(get_option(self::OPTION_KEY, []), $merged_defaults);
     }
 
     public function register_admin_menu() {
@@ -156,7 +173,22 @@ class Meta_AI_Marketing_Connector {
         ]);
     }
 
+    public function add_cors_headers($served, $result, $request, $server) {
+        $route = $request->get_route();
+        if (strpos($route, '/meta-ai/v1/') === 0) {
+            header('Access-Control-Allow-Origin: *');
+            header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
+            header('Access-Control-Allow-Headers: X-Meta-AI-Key, Content-Type, Authorization');
+        }
+        return $served;
+    }
+
     public function register_rest_routes() {
+        register_rest_route('meta-ai/v1', '/health', [
+            'methods' => 'GET',
+            'callback' => [$this, 'api_health'],
+            'permission_callback' => [$this, 'check_app_key'],
+        ]);
         register_rest_route('meta-ai/v1', '/products', [
             'methods' => 'GET',
             'callback' => [$this, 'api_get_products'],
@@ -217,6 +249,16 @@ class Meta_AI_Marketing_Connector {
         return $items;
     }
 
+    public function api_health($request) {
+        return rest_ensure_response([
+            'ok' => true,
+            'store_name' => get_bloginfo('name'),
+            'woocommerce_active' => class_exists('WooCommerce'),
+            'products_count' => count($this->serialize_products(50)),
+            'webhook_url' => rest_url('meta-ai/v1/meta-webhook'),
+        ]);
+    }
+
     public function api_get_products($request) {
         return rest_ensure_response(['products' => $this->serialize_products(40)]);
     }
@@ -267,9 +309,9 @@ class Meta_AI_Marketing_Connector {
     public function handle_meta_webhook($request) {
         $opts = self::get_settings();
         if ($request->get_method() === 'GET') {
-            $mode = $request->get_param('hub_mode');
-            $token = $request->get_param('hub_verify_token');
-            $challenge = $request->get_param('hub_challenge');
+            $mode = $request->get_param('hub_mode') ?: ($_GET['hub.mode'] ?? '');
+            $token = $request->get_param('hub_verify_token') ?: ($_GET['hub.verify_token'] ?? '');
+            $challenge = $request->get_param('hub_challenge') ?: ($_GET['hub.challenge'] ?? '');
             if ($mode === 'subscribe' && !empty($opts['verify_token']) && hash_equals($opts['verify_token'], (string)$token)) {
                 header('Content-Type: text/plain');
                 echo $challenge;

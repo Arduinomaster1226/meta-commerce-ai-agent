@@ -19,11 +19,15 @@ h1 { font-size: 18px; font-weight: 800; margin-top: 2px; }
   width: 38px; height: 38px; border-radius: 10px; border: 1px solid #334155;
   background: #1e293b; color: #38bdf8; font-size: 20px; cursor: pointer;
 }
-.container { padding: 16px; display: flex; flex-direction: column; gap: 14px; max-width: 640px; margin: 0 auto; }
+.container { padding: 16px; display: flex; flex-direction: column; gap: 14px; max-width: 680px; margin: 0 auto; }
 .card {
   background: #111827; border: 1px solid #1f2937; border-radius: 14px; padding: 15px;
 }
-.card h2 { font-size: 14px; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 10px; }
+.card h2 { font-size: 13.5px; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 10px; }
+.step-badge {
+  display: inline-block; background: rgba(249,115,22,0.16); color: #fb923c;
+  font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; margin-bottom: 8px;
+}
 .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .kpi { background: #1e293b; padding: 10px; border-radius: 10px; text-align: center; }
 .kpi b { display: block; font-size: 20px; color: #facc15; }
@@ -31,25 +35,35 @@ h1 { font-size: 18px; font-weight: 800; margin-top: 2px; }
 .timeline-item { border-left: 2px solid #f97316; padding-left: 12px; margin-bottom: 12px; }
 .timeline-item b { display: block; font-size: 13px; color: #f8fafc; }
 .timeline-item span { font-size: 12px; color: #cbd5e1; line-height: 1.4; }
-.order-card { background: #1e293b; border-radius: 12px; padding: 12px; margin-bottom: 10px; border: 1px solid #334155; }
-.order-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 6px; }
+.order-card, .page-card {
+  background: #1e293b; border-radius: 12px; padding: 12px; margin-bottom: 10px; border: 1px solid #334155;
+}
+.page-card.selected { border-color: #22c55e; background: rgba(22, 163, 74, 0.12); }
+.order-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 6px; gap: 8px; }
 .badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: rgba(249,115,22,0.2); color: #fb923c; }
 .badge.done { background: rgba(34,197,94,0.2); color: #4ade80; }
-.meta-line { font-size: 12.5px; color: #cbd5e1; margin-bottom: 4px; }
-.actions { display: flex; gap: 8px; margin-top: 10px; }
+.meta-line { font-size: 12.5px; color: #cbd5e1; margin-bottom: 5px; line-height: 1.45; }
+.status-box {
+  background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px;
+  font-size: 12px; color: #cbd5e1; margin-top: 10px; word-break: break-word;
+}
+.actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .btn {
-  flex: 1; padding: 10px; border-radius: 10px; border: none; font-weight: 700;
+  flex: 1; min-width: 120px; padding: 10px 12px; border-radius: 10px; border: none; font-weight: 700;
   font-size: 13px; text-align: center; text-decoration: none; cursor: pointer;
 }
 .btn-call { background: #0284c7; color: #fff; }
 .btn-confirm { background: #16a34a; color: #fff; }
-.btn-copy { background: #f97316; color: #fff; width: 100%; margin-top: 8px; }
-.input-group { margin-bottom: 12px; }
-.input-group label { display: block; font-size: 12px; color: #94a3b8; margin-bottom: 4px; }
-.input-group input {
-  width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #334155;
+.btn-copy { background: #f97316; color: #fff; }
+.btn-secondary { background: #334155; color: #f8fafc; }
+.btn-purple { background: #7c3aed; color: #fff; }
+.input-group { margin-bottom: 10px; }
+.input-group label { display: block; font-size: 11.5px; color: #94a3b8; margin-bottom: 4px; }
+.input-group input, .input-group select {
+  width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid #334155;
   background: #0f172a; color: #fff; font-size: 13px;
 }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .poster-img { width: 100%; border-radius: 12px; border: 1px solid #334155; margin-bottom: 10px; }
 .bottom-nav {
   position: fixed; bottom: 0; left: 0; right: 0; height: 68px;

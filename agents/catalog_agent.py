@@ -36,7 +36,10 @@ def fetch_woocommerce_products() -> list[dict]:
         try:
             r = requests.get(
                 f"{WC_STORE_URL}/wp-json/meta-ai/v1/products",
-                headers={"X-Meta-AI-Key": WP_APP_API_KEY},
+                headers={
+                    "X-Meta-AI-Key": WP_APP_API_KEY,
+                    "User-Agent": "Mozilla/5.0 (compatible; MetaCommerceAIAgent/2.0)",
+                },
                 timeout=20,
             )
             if r.ok and r.json().get("products"):
@@ -49,6 +52,7 @@ def fetch_woocommerce_products() -> list[dict]:
             r = requests.get(
                 f"{WC_STORE_URL}/wp-json/wc/v3/products",
                 auth=(WC_CONSUMER_KEY, WC_CONSUMER_SECRET),
+                headers={"User-Agent": "Mozilla/5.0 (compatible; MetaCommerceAIAgent/2.0)"},
                 params={"status": "publish", "per_page": 40, "orderby": "date", "order": "desc"},
                 timeout=20,
             )

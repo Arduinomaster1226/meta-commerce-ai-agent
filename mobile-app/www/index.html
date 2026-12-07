@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Meta AI Commerce Agent</title>
+  <title>Meta AI Commerce Studio</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <header class="topbar">
     <div>
-      <div class="brand-tag">META COMMERCE AI</div>
+      <div class="brand-tag">META COMMERCE AI • CONTROL STUDIO</div>
       <h1 id="storeTitle">Daily Agent Dashboard</h1>
     </div>
     <button id="refreshBtn" class="btn-icon" title="Sync Now">↻</button>
@@ -22,9 +22,14 @@
     <button class="nav-btn active" data-tab="biodata"><span>📊</span>Bio-Data</button>
     <button class="nav-btn" data-tab="orders"><span>📦</span>Orders</button>
     <button class="nav-btn" data-tab="research"><span>🎯</span>Share &amp; Ads</button>
-    <button class="nav-btn" data-tab="settings"><span>⚙️</span>Connect</button>
+    <button class="nav-btn" data-tab="control"><span>🚀</span>Setup &amp; Hub</button>
   </nav>
 
+  <script src="vendor/nacl-fast.min.js"></script>
+  <script src="vendor/sealedbox.web.js"></script>
+  <script src="plugin_bundle.js"></script>
+  <script src="zip_builder.js"></script>
+  <script src="control_center.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
