@@ -1,32 +1,17 @@
-# Meta API & GitHub Secrets Setup Guide
+# Meta OAuth & App Setup Guide
 
-## 1. Create a Meta Developer App
-1. Open [developers.facebook.com](https://developers.facebook.com/) → **My Apps → Create App → Other → Business**.
-2. Add **Messenger**, **Instagram**, and **Threads** products inside the app dashboard.
-3. Under **Graph API Explorer**, generate a User/Page Token with:
-   - `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `pages_manage_engagement`, `pages_messaging`
-   - `instagram_basic`, `instagram_content_publish`, `instagram_manage_comments`, `instagram_manage_messages`
-   - Exchange for a **Long-Lived Page Access Token** via Meta's Access Token Debugger.
-4. For **Threads**, generate a Threads User ID & Token via `threads_basic`, `threads_content_publish`, `threads_manage_replies`.
+Users connect their **Facebook Page, Instagram Business, Messenger DM & Threads** directly from inside the **Mobile Control Studio App (`🚀 Setup & Hub`)**.
 
-## 2. Connect Live Messenger DM Sales Closer Webhook
-1. Open your WordPress Admin → **Meta AI Agent** and copy:
-   - **Webhook Callback URL** (`https://yourstore.com/wp-json/meta-ai/v1/meta-webhook`)
-   - **Meta Verify Token**
-2. In Meta App Dashboard → **Messenger → Settings → Webhooks**, paste the Callback URL & Verify Token, subscribe to `messages` & `messaging_postbacks`, and subscribe your Facebook Page.
+## 1. Enable 1-Click OAuth on Your Central Meta App (One-Time Developer Setup)
+1. Open [developers.facebook.com](https://developers.facebook.com/) → open your Business App (`App ID`).
+2. Add **Facebook Login for Business** (plus **Messenger**, **Instagram**, and **Threads** use cases).
+3. Enable **GitHub Pages** in your repo (**Settings → Pages → Source: GitHub Actions**) so `.github/workflows/deploy_pages.yml` publishes the web app at `https://<your-username>.github.io/meta-commerce-ai-agent/`.
+4. Under **Facebook Login → Settings → Valid OAuth Redirect URIs**, paste that exact HTTPS GitHub Pages URL (also shown in the App's **Copy Redirect URI** box) and enable **Login with the JavaScript SDK / Embedded Browser OAuth Login**.
+5. Once tested in **Development Mode**, complete **Business Verification** & **App Review** (`pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `pages_manage_engagement`, `pages_manage_metadata`, `pages_messaging`, `instagram_basic`, `instagram_content_publish`, `instagram_manage_comments`, `instagram_manage_messages`) and switch the App to **Live Mode** so any store owner can sign in with 1 tap.
 
-## 3. Add GitHub Repository Secrets
-In your forked repo **Settings → Secrets and variables → Actions**:
+## 2. Connect Messenger Sales Closer Webhook
+1. Open **Messenger → Webhooks**, paste your WordPress store's **Webhook Callback URL** (`https://yourstore.com/wp-json/meta-ai/v1/meta-webhook`) and **Verify Token** (shown in the App & Plugin), and subscribe `messages` + `messaging_postbacks`.
+2. Inside the Mobile App (`🚀 Setup & Hub`), tapping **Select Page & Connect Messenger + IG** (or **Subscribe Selected Page to Messenger DM Webhook**) subscribes your Page automatically via `/{page_id}/subscribed_apps`.
 
-| Secret | Required | Description |
-| :--- | :---: | :--- |
-| `WC_STORE_URL` | Yes | Your store base URL (`https://yourstore.com`) |
-| `WP_APP_API_KEY` | Yes* | From WordPress → **Meta AI Agent** (`ma_...`) |
-| `WC_CONSUMER_KEY` / `WC_CONSUMER_SECRET` | Alt* | Standard WooCommerce REST API keys if not using `WP_APP_API_KEY` |
-| `GEMINI_API_KEY` or `OPENROUTER_API_KEY` | Yes | AI key for Market Research, Copy & Engagement |
-| `META_PAGE_ID` | Yes | Numeric Facebook Page ID |
-| `META_PAGE_TOKEN` | Yes | Long-lived Page Access Token |
-| `META_IG_ACCOUNT_ID` | Optional | Connected Instagram Business Account ID |
-| `META_THREADS_USER_ID` / `META_THREADS_TOKEN` | Optional | Official Threads API credentials |
-| `IMGBB_API_KEY` | Optional | Hosts generated PNG posters publicly for Instagram/Threads |
-| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | Optional | Instant Telegram alerts for AI-closed orders |
+## 3. Threads Connection
+Inside Meta App → **Access the Threads API**, generate a Threads User Token (`threads_basic`, `threads_content_publish`, `threads_manage_replies`) and paste it into the App's **Auto-Fetch Threads User ID** button.

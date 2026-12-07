@@ -149,6 +149,9 @@ function renderControlTab(root) {
   const cfg = window.MetaControlHub.saveConfig({});
   const cleanWp = (cfg.wpUrl || "https://yourstore.com").replace(/\/$/, "");
   const webhookUrl = `${cleanWp}/wp-json/meta-ai/v1/meta-webhook`;
+  const redirectUri = window.MetaControlHub.getOAuthRedirectUri(cfg);
+  const hasMsgScope = (cfg.metaGrantedScopes || []).includes("pages_messaging");
+  const hasIgScope = (cfg.metaGrantedScopes || []).includes("instagram_content_publish");
 
   root.innerHTML = `
     <div class="card">
@@ -179,23 +182,36 @@ function renderControlTab(root) {
     </div>
 
     <div class="card">
-      <span class="step-badge">STEP 3 • META ACCOUNTS (FB / IG / MESSENGER / THREADS)</span>
-      <h2>Direct Account &amp; Page Connector</h2>
+      <span class="step-badge">STEP 3 • META OAUTH (FACEBOOK • INSTAGRAM • MESSENGER • THREADS)</span>
+      <h2>1-Click OAuth Social Connector</h2>
+      <div class="kpi-grid" style="margin-bottom:10px;">
+        <div class="kpi"><b style="font-size:14px;">${cfg.metaPageId ? "✅ Connected" : "⚪ Pending"}</b><span>Facebook Page</span></div>
+        <div class="kpi"><b style="font-size:14px;">${cfg.metaIgId ? "✅ Linked" : (hasIgScope ? "🟡 Link IG" : "⚪ Pending")}</b><span>Instagram</span></div>
+        <div class="kpi"><b style="font-size:14px;">${cfg.metaMessengerSubscribed ? "✅ Active" : (hasMsgScope ? "🟡 Ready" : "⚪ Pending")}</b><span>Messenger DM</span></div>
+      </div>
+      <div class="actions" style="margin-bottom:10px;">
+        <button id="btnMetaOAuth" class="btn btn-purple">🔐 Connect Facebook + IG + Messenger (OAuth)</button>
+      </div>
+      <div class="status-box" style="margin-bottom:10px;">
+        <b>OAuth Redirect URI</b> (add once in Meta App → Facebook Login → Valid OAuth Redirect URIs):<br/>
+        <code>${esc(redirectUri)}</code>
+        <button id="btnCopyOAuthUrl" class="btn btn-secondary" style="width:100%;margin-top:6px;">📋 Copy Redirect URI</button>
+      </div>
       <div class="grid-2">
-        <div class="input-group"><label>Meta App ID (for 1-Click OAuth)</label><input id="inMetaAppId" value="${esc(cfg.metaAppId)}" placeholder="e.g. 1607063841174427" /></div>
+        <div class="input-group"><label>Meta App ID</label><input id="inMetaAppId" value="${esc(cfg.metaAppId)}" /></div>
         <div class="input-group"><label>Meta App Secret (HMAC)</label><input id="inMetaAppSecret" type="password" value="${esc(cfg.metaAppSecret)}" placeholder="Optional" /></div>
       </div>
-      <div class="input-group"><label>Meta User or Page Access Token</label><input id="inMetaUserToken" type="password" value="${esc(cfg.metaUserToken)}" placeholder="Paste token or tap OAuth Login..." /></div>
+      <div class="input-group"><label>OAuth / Access Token (auto-filled after OAuth, or paste manually)</label><input id="inMetaUserToken" type="password" value="${esc(cfg.metaUserToken)}" placeholder="Auto-filled by OAuth..." /></div>
       <div class="actions">
-        <button id="btnMetaOAuth" class="btn btn-purple">🔐 1-Click Facebook OAuth</button>
-        <button id="btnDiscoverPages" class="btn btn-call">🔍 Load Pages &amp; IG</button>
+        <button id="btnDiscoverPages" class="btn btn-call">🔍 Refresh Connected Pages &amp; IG</button>
+        ${cfg.metaUserToken ? `<button id="btnCopyUserToken" class="btn btn-secondary">📋 Copy Token</button>` : ""}
       </div>
       <div id="discoveredPagesBox" style="margin-top:10px;">
         ${discoveredPages.map((p, idx) => `
           <div class="page-card ${cfg.metaPageId === p.id ? "selected" : ""}">
             <div class="order-head"><span>📘 ${esc(p.name)}</span><span class="badge done">ID: ${esc(p.id)}</span></div>
-            <div class="meta-line">Instagram: ${p.ig_id ? `@${esc(p.ig_username || "linked")} (${esc(p.ig_id)})` : "Not linked to this page"}</div>
-            <button class="btn btn-confirm pick-page-btn" data-idx="${idx}" style="width:100%;margin-top:6px;">✅ Select This Page</button>
+            <div class="meta-line">Instagram Business: ${p.ig_id ? `@${esc(p.ig_username || "linked")} (${esc(p.ig_id)})` : "Not linked to this page"}</div>
+            <button class="btn btn-confirm pick-page-btn" data-idx="${idx}" style="width:100%;margin-top:6px;">✅ Select Page &amp; Connect Messenger + IG</button>
           </div>
         `).join("")}
       </div>
@@ -204,13 +220,14 @@ function renderControlTab(root) {
         <div class="input-group"><label>IG Business Account ID</label><input id="inIgId" value="${esc(cfg.metaIgId)}" /></div>
       </div>
       <div class="input-group"><label>Page Access Token</label><input id="inPageToken" type="password" value="${esc(cfg.metaPageToken)}" /></div>
+      <button id="btnSubMessenger" class="btn btn-call" style="width:100%;margin-bottom:10px;">💬 Subscribe Selected Page to Messenger DM Webhook</button>
       <div class="grid-2">
         <div class="input-group"><label>Threads Access Token (Optional)</label><input id="inThreadsToken" type="password" value="${esc(cfg.metaThreadsToken)}" /></div>
         <div class="input-group"><label>Threads User ID (Optional)</label><input id="inThreadsId" value="${esc(cfg.metaThreadsId)}" /></div>
       </div>
       <button id="btnDiscoverThreads" class="btn btn-secondary" style="width:100%;">🧵 Auto-Fetch Threads User ID from Token</button>
       <div class="status-box">
-        <b>Messenger Webhook Info (already baked into your Plugin ZIP):</b><br/>
+        <b>Messenger Webhook Info (baked into your Plugin ZIP):</b><br/>
         URL: <code>${esc(webhookUrl)}</code><br/>
         Verify Token: <code>${esc(cfg.verifyToken)}</code>
       </div>
@@ -226,7 +243,7 @@ function renderControlTab(root) {
       <div class="actions">
         <button id="btnVerifyStore" class="btn btn-secondary">🔌 Verify WordPress Connection</button>
       </div>
-      <div id="hubStatus" class="status-box">${hubStatusMsg || "Ready: Configure above, push to GitHub, then download &amp; install the ready Plugin ZIP in WordPress."}</div>
+      <div id="hubStatus" class="status-box">${hubStatusMsg || "Ready: Tap Connect OAuth above, push to GitHub, then download &amp; install the Plugin ZIP in WordPress."}</div>
     </div>
 
     <div class="card">
@@ -263,39 +280,73 @@ function renderControlTab(root) {
   document.getElementById("btnMetaOAuth").onclick = () => {
     const c = readControlFormIntoCfg();
     try {
-      window.MetaControlHub.startMetaOAuth(c.metaAppId);
+      const res = window.MetaControlHub.startMetaOAuth(c);
+      if (res.openedExternal) {
+        setHubStatus(`🌐 Opened Meta OAuth in browser! After approving, copy the token from the web studio and paste below.`);
+      }
     } catch (e) { setHubStatus(`⚠️ ${esc(e.message)}`); }
   };
+
+  document.getElementById("btnCopyOAuthUrl").onclick = () => {
+    navigator.clipboard.writeText(redirectUri);
+    setHubStatus(`📋 Copied OAuth Redirect URI: <code>${esc(redirectUri)}</code>`);
+  };
+
+  const copyTokBtn = document.getElementById("btnCopyUserToken");
+  if (copyTokBtn) {
+    copyTokBtn.onclick = () => {
+      navigator.clipboard.writeText(cfg.metaUserToken || "");
+      setHubStatus("📋 Copied OAuth Token! You can paste it into your Android APK if needed.");
+    };
+  }
 
   document.getElementById("btnDiscoverPages").onclick = async () => {
     const c = readControlFormIntoCfg();
     const tok = c.metaUserToken || c.metaPageToken;
-    setHubStatus("⏳ Discovering Facebook Pages & Instagram Business accounts...");
+    setHubStatus("⏳ Discovering Facebook Pages, Messenger & Instagram Business accounts...");
     try {
-      discoveredPages = await window.MetaControlHub.discoverMetaPages(tok);
+      const res = await window.MetaControlHub.discoverMetaPages(tok);
+      discoveredPages = res.pages;
+      const patch = { metaGrantedScopes: res.granted || [] };
       if (discoveredPages.length === 1) {
         const p = discoveredPages[0];
-        window.MetaControlHub.saveConfig({
+        Object.assign(patch, {
           metaPageId: p.id, metaPageName: p.name, metaPageToken: p.access_token,
           metaIgId: p.ig_id, metaIgUsername: p.ig_username,
         });
       }
-      setHubStatus(`✅ Found ${discoveredPages.length} Facebook Page(s). Select one below!`);
+      window.MetaControlHub.saveConfig(patch);
+      setHubStatus(`✅ Found ${discoveredPages.length} Facebook Page(s). Tap Select Page below!`);
       render();
     } catch (e) { setHubStatus(`❌ Meta Error: ${esc(e.message)}`); }
   };
 
   document.querySelectorAll(".pick-page-btn").forEach(btn => {
-    btn.onclick = () => {
+    btn.onclick = async () => {
       const p = discoveredPages[Number(btn.dataset.idx)];
+      let subOk = false;
+      try {
+        subOk = await window.MetaControlHub.subscribePageToMessenger(p.id, p.access_token);
+      } catch {}
       window.MetaControlHub.saveConfig({
         metaPageId: p.id, metaPageName: p.name, metaPageToken: p.access_token,
-        metaIgId: p.ig_id, metaIgUsername: p.ig_username,
+        metaIgId: p.ig_id, metaIgUsername: p.ig_username, metaMessengerSubscribed: subOk,
       });
-      setHubStatus(`✅ Selected Page <b>${esc(p.name)}</b>${p.ig_id ? " + Instagram Business" : ""}!`);
+      setHubStatus(`✅ Connected <b>${esc(p.name)}</b>${p.ig_id ? " + Instagram" : ""}${subOk ? " + Messenger Subscribed" : ""}!`);
       render();
     };
   });
+
+  document.getElementById("btnSubMessenger").onclick = async () => {
+    const c = readControlFormIntoCfg();
+    setHubStatus("⏳ Subscribing page to Messenger DM webhook...");
+    try {
+      await window.MetaControlHub.subscribePageToMessenger(c.metaPageId, c.metaPageToken);
+      window.MetaControlHub.saveConfig({ metaMessengerSubscribed: true });
+      setHubStatus("✅ Page subscribed to Messenger DM (`messages`, `messaging_postbacks`)!");
+      render();
+    } catch (e) { setHubStatus(`⚠️ Messenger Subscribe Note: ${esc(e.message)} (Verify Webhook Callback URL in Meta App first!)`); }
+  };
 
   document.getElementById("btnDiscoverThreads").onclick = async () => {
     const c = readControlFormIntoCfg();
@@ -431,16 +482,32 @@ document.querySelectorAll(".nav-btn").forEach(btn => {
 document.getElementById("refreshBtn").addEventListener("click", syncAll);
 
 (async function boot() {
-  const oauthToken = window.MetaControlHub && window.MetaControlHub.consumeOAuthHash();
-  if (oauthToken) {
-    window.MetaControlHub.saveConfig({ metaUserToken: oauthToken });
+  const oauth = window.MetaControlHub && window.MetaControlHub.consumeOAuthResponse();
+  if (oauth && (oauth.token || oauth.error)) {
     activeTab = "control";
     document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === "control"));
-    try {
-      discoveredPages = await window.MetaControlHub.discoverMetaPages(oauthToken);
-      hubStatusMsg = `✅ Meta OAuth connected! Found ${discoveredPages.length} Page(s).`;
-    } catch (e) {
-      hubStatusMsg = `⚠️ OAuth token received, click Load Pages: ${e.message}`;
+    if (oauth.error) {
+      hubStatusMsg = `❌ Meta OAuth Error: ${esc(oauth.error)}. Copy the Redirect URI above into Meta App → Facebook Login → Valid OAuth Redirect URIs.`;
+    } else if (oauth.token) {
+      window.MetaControlHub.saveConfig({ metaUserToken: oauth.token });
+      try {
+        const res = await window.MetaControlHub.discoverMetaPages(oauth.token);
+        discoveredPages = res.pages;
+        const patch = { metaGrantedScopes: res.granted || [] };
+        if (discoveredPages.length === 1) {
+          const p = discoveredPages[0];
+          let subOk = false;
+          try { subOk = await window.MetaControlHub.subscribePageToMessenger(p.id, p.access_token); } catch {}
+          Object.assign(patch, {
+            metaPageId: p.id, metaPageName: p.name, metaPageToken: p.access_token,
+            metaIgId: p.ig_id, metaIgUsername: p.ig_username, metaMessengerSubscribed: subOk,
+          });
+        }
+        window.MetaControlHub.saveConfig(patch);
+        hubStatusMsg = `✅ Meta OAuth connected! Found ${discoveredPages.length} Page(s) &amp; synced permissions.`;
+      } catch (e) {
+        hubStatusMsg = `⚠️ OAuth token received, tap Refresh Connected Pages: ${esc(e.message)}`;
+      }
     }
   }
   syncAll();

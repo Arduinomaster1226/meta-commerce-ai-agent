@@ -1,11 +1,14 @@
 /**
  * App-First Control Center:
  * - GitHub Auth, 1-Tap Fork, Sealed-Box Secrets Sync, Config Commit, & Workflow Triggers
- * - Meta Page/Messenger/IG/Threads Discovery & OAuth Callback Capture
+ * - Full Meta OAuth (Facebook Page + Instagram Business + Messenger) + Permissions Inspector + Messenger Auto-Subscribe
+ * - Threads Account Discovery
  * - Pre-Configured WooCommerce Plugin ZIP Export & Store Health Check
  */
 (function (global) {
   const TEMPLATE_REPO = "nasibahanabinan/meta-commerce-ai-agent";
+  const DEFAULT_META_APP_ID = "1607063841174427";
+  const DEFAULT_PAGES_ORIGIN = "https://nasibahanabinan.github.io/meta-commerce-ai-agent/";
   const STORAGE_KEY = "ma_control_cfg_v2";
 
   function randomToken(len, prefix = "") {
@@ -26,7 +29,7 @@
       verifyToken: "",
       aiKey: "",
       imgbbKey: "",
-      metaAppId: "",
+      metaAppId: DEFAULT_META_APP_ID,
       metaAppSecret: "",
       metaUserToken: "",
       metaPageId: "",
@@ -34,6 +37,8 @@
       metaPageToken: "",
       metaIgId: "",
       metaIgUsername: "",
+      metaMessengerSubscribed: false,
+      metaGrantedScopes: [],
       metaThreadsId: "",
       metaThreadsToken: "",
       metaThreadsUsername: "",
@@ -48,7 +53,9 @@
     };
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-      return { ...defaults, ...saved };
+      const merged = { ...defaults, ...saved };
+      if (!merged.metaAppId) merged.metaAppId = DEFAULT_META_APP_ID;
+      return merged;
     } catch {
       return defaults;
     }
@@ -58,8 +65,8 @@
     const merged = { ...loadConfig(), ...partial };
     if (!merged.wpApiKey) merged.wpApiKey = randomToken(26, "ma_");
     if (!merged.verifyToken) merged.verifyToken = randomToken(20);
+    if (!merged.metaAppId) merged.metaAppId = DEFAULT_META_APP_ID;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-    // Keep legacy keys in sync for dashboard syncAll()
     localStorage.setItem("ma_wp_url", merged.wpUrl || "");
     localStorage.setItem("ma_api_key", merged.wpApiKey || "");
     localStorage.setItem("ma_gh_repo", merged.ghRepo || "");
@@ -102,7 +109,7 @@
   async function githubGetUserAndFork(token, autoFork = false) {
     const user = await ghRequest("/user", token);
     const login = user.login;
-    let targetRepo = `${login}/meta-commerce-ai-agent`;
+    const targetRepo = `${login}/meta-commerce-ai-agent`;
     let exists = false;
     try {
       await ghRequest(`/repos/${targetRepo}`, token);
@@ -141,7 +148,6 @@
     const cleanUrl = (cfg.wpUrl || "").trim().replace(/\/$/, "");
     const repo = cfg.ghRepo.trim();
 
-    // 1. Update config/agent_config.json
     const agentConfig = {
       store_name: cfg.storeName || "My E-Commerce Brand",
       store_url: cleanUrl,
@@ -175,7 +181,6 @@
       }),
     });
 
-    // 2. Push encrypted GitHub Actions Secrets
     const pub = await ghRequest(`/repos/${repo}/actions/secrets/public-key`, cfg.ghToken);
     const secretMap = {
       WC_STORE_URL: cleanUrl,
@@ -229,23 +234,95 @@
     return data.workflow_runs || [];
   }
 
+  function getOAuthRedirectUri(cfg) {
+    const loc = global.location;
+    const isWebHost = loc && /^https?:$/.test(loc.protocol) && !/^(localhost|127\.0\.0\.1)$/i.test(loc.hostname);
+    if (isWebHost) {
+      return `${loc.origin}${loc.pathname}`;
+    }
+    if (cfg && cfg.ghRepo && cfg.ghRepo.includes("/")) {
+      const [owner, repo] = cfg.ghRepo.trim().split("/");
+      return `https://${owner}.github.io/${repo}/`;
+    }
+    return DEFAULT_PAGES_ORIGIN;
+  }
+
+  function startMetaOAuth(cfg) {
+    const appId = (cfg && cfg.metaAppId) || DEFAULT_META_APP_ID;
+    const redirect = getOAuthRedirectUri(cfg);
+    const scope = [
+      "pages_show_list",
+      "pages_read_engagement",
+      "pages_manage_posts",
+      "pages_manage_engagement",
+      "pages_manage_metadata",
+      "pages_messaging",
+      "instagram_basic",
+      "instagram_content_publish",
+      "instagram_manage_comments",
+      "instagram_manage_messages",
+      "business_management",
+    ].join(",");
+    const url =
+      `https://www.facebook.com/v21.0/dialog/oauth?client_id=${encodeURIComponent(appId)}` +
+      `&redirect_uri=${encodeURIComponent(redirect)}` +
+      `&response_type=token&state=meta_oauth_v2&scope=${encodeURIComponent(scope)}`;
+
+    const isCapacitorNative = Boolean(global.Capacitor && global.Capacitor.isNativePlatform && global.Capacitor.isNativePlatform());
+    if (isCapacitorNative) {
+      global.open(url, "_system");
+      return { openedExternal: true, redirect };
+    }
+    global.location.href = url;
+    return { openedExternal: false, redirect };
+  }
+
+  function consumeOAuthResponse() {
+    const hash = global.location.hash || "";
+    const search = global.location.search || "";
+    const hashParams = new URLSearchParams(hash.startsWith("#") ? hash.slice(1) : hash);
+    const queryParams = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+
+    const token = hashParams.get("access_token") || queryParams.get("access_token");
+    const err = hashParams.get("error_description") || queryParams.get("error_description") || hashParams.get("error") || queryParams.get("error");
+    if (token || err) {
+      history.replaceState(null, "", global.location.pathname);
+    }
+    return { token: token || null, error: err || null };
+  }
+
+  async function inspectMetaPermissions(token) {
+    try {
+      const r = await fetch(`https://graph.facebook.com/v21.0/me/permissions?access_token=${encodeURIComponent(token)}`);
+      const data = await r.json();
+      if (r.ok && Array.isArray(data.data)) {
+        return data.data.filter((p) => p.status === "granted").map((p) => p.permission);
+      }
+    } catch {}
+    return [];
+  }
+
   async function discoverMetaPages(token) {
-    if (!token) throw new Error("Paste a Meta User or Page Token (or use 1-Click Connect).");
+    if (!token) throw new Error("Connect via OAuth or paste a Meta User/Page Token.");
+    const granted = await inspectMetaPermissions(token);
     const r = await fetch(
-      `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&access_token=${encodeURIComponent(token)}`
+      `https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,tasks,instagram_business_account{id,username,profile_picture_url}&access_token=${encodeURIComponent(token)}`
     );
     const data = await r.json();
     if (r.ok && Array.isArray(data.data) && data.data.length > 0) {
-      return data.data.map((p) => ({
-        id: p.id,
-        name: p.name,
-        access_token: p.access_token || token,
-        ig_id: p.instagram_business_account?.id || "",
-        ig_username: p.instagram_business_account?.username || "",
-      }));
+      return {
+        granted,
+        pages: data.data.map((p) => ({
+          id: p.id,
+          name: p.name,
+          access_token: p.access_token || token,
+          ig_id: p.instagram_business_account?.id || "",
+          ig_username: p.instagram_business_account?.username || "",
+          tasks: p.tasks || [],
+        })),
+      };
     }
 
-    // Fallback: user may have pasted a Page Access Token directly
     const r2 = await fetch(
       `https://graph.facebook.com/v21.0/me?fields=id,name,instagram_business_account{id,username}&access_token=${encodeURIComponent(token)}`
     );
@@ -253,13 +330,34 @@
     if (!r2.ok || p2.error) {
       throw new Error((p2.error && p2.error.message) || (data.error && data.error.message) || "Invalid Meta token");
     }
-    return [{
-      id: p2.id,
-      name: p2.name || "Connected Page",
-      access_token: token,
-      ig_id: p2.instagram_business_account?.id || "",
-      ig_username: p2.instagram_business_account?.username || "",
-    }];
+    return {
+      granted,
+      pages: [{
+        id: p2.id,
+        name: p2.name || "Connected Page",
+        access_token: token,
+        ig_id: p2.instagram_business_account?.id || "",
+        ig_username: p2.instagram_business_account?.username || "",
+        tasks: [],
+      }],
+    };
+  }
+
+  async function subscribePageToMessenger(pageId, pageToken) {
+    if (!pageId || !pageToken) throw new Error("Select a Facebook Page first.");
+    const body = new URLSearchParams({
+      subscribed_fields: "messages,messaging_postbacks",
+      access_token: pageToken,
+    });
+    const r = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/subscribed_apps`, {
+      method: "POST",
+      body,
+    });
+    const data = await r.json();
+    if (!r.ok || !data.success) {
+      throw new Error((data.error && data.error.message) || "Could not subscribe page to Messenger webhook.");
+    }
+    return true;
   }
 
   async function discoverThreadsAccount(token) {
@@ -271,36 +369,6 @@
       throw new Error((data.error && data.error.message) || "Invalid Threads token");
     }
     return { id: data.id, username: data.username || "" };
-  }
-
-  function startMetaOAuth(appId) {
-    if (!appId) {
-      throw new Error("Enter your Meta App ID first (or paste a token directly below).");
-    }
-    const redirect = global.location.href.split("#")[0].split("?")[0];
-    const scope = [
-      "pages_show_list",
-      "pages_read_engagement",
-      "pages_manage_posts",
-      "pages_manage_engagement",
-      "pages_messaging",
-      "instagram_basic",
-      "instagram_content_publish",
-      "instagram_manage_comments",
-    ].join(",");
-    const url = `https://www.facebook.com/v21.0/dialog/oauth?client_id=${encodeURIComponent(appId)}&redirect_uri=${encodeURIComponent(redirect)}&response_type=token&scope=${encodeURIComponent(scope)}`;
-    global.location.href = url;
-  }
-
-  function consumeOAuthHash() {
-    const hash = global.location.hash || "";
-    if (!hash.includes("access_token=")) return null;
-    const params = new URLSearchParams(hash.slice(1));
-    const token = params.get("access_token");
-    if (token) {
-      history.replaceState(null, "", global.location.pathname + global.location.search);
-    }
-    return token;
   }
 
   async function exportWooCommercePluginZip(cfg) {
@@ -337,16 +405,19 @@
   }
 
   global.MetaControlHub = {
+    DEFAULT_META_APP_ID,
     loadConfig,
     saveConfig,
     githubGetUserAndFork,
     githubSyncAll,
     githubTriggerWorkflow,
     githubGetRuns,
-    discoverMetaPages,
-    discoverThreadsAccount,
+    getOAuthRedirectUri,
     startMetaOAuth,
-    consumeOAuthHash,
+    consumeOAuthResponse,
+    discoverMetaPages,
+    subscribePageToMessenger,
+    discoverThreadsAccount,
     exportWooCommercePluginZip,
     testStoreConnection,
   };
