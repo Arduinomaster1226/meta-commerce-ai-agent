@@ -1,0 +1,17 @@
+{
+  "store_name": "My E-Commerce Brand",
+  "store_url": "",
+  "currency": "BDT",
+  "target_language": "bilingual",
+  "brand_tagline": "Premium Quality • Fast Cash on Delivery",
+  "brand_primary_color": "#0F172A",
+  "brand_accent_color": "#F97316",
+  "daily_posts_limit": 2,
+  "publish_to": {
+    "facebook_page": true,
+    "instagram_business": true,
+    "threads": true
+  },
+  "delivery_policy": "Inside City: 60 BDT, Outside City: 120 BDT (Cash on Delivery)",
+  "timezone_offset_hours": 6
+}

@@ -1,0 +1,8 @@
+{
+  "name": "Meta Commerce AI Agent",
+  "short_name": "Meta AI Agent",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#f97316"
+}

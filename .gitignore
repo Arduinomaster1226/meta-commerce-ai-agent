@@ -1,0 +1,8 @@
+work/
+__pycache__/
+*.pyc
+.env
+*.zip
+*.apk
+node_modules/
+mobile-app/android/

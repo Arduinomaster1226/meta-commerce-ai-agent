@@ -1,0 +1,36 @@
+{
+  "products": [
+    {
+      "id": 101,
+      "name": "Pro ANC Wireless Earbuds V5.4",
+      "sku": "EAR-ANC-101",
+      "price": "1490",
+      "regular_price": "2100",
+      "sale_price": "1490",
+      "currency": "BDT",
+      "stock_status": "instock",
+      "stock_quantity": 45,
+      "categories": "Electronics, Audio Gadgets",
+      "short_description": "Active Noise Cancellation, 36H battery backup, Type-C fast charge & crystal clear calling mic.",
+      "permalink": "https://example.com/product/pro-anc-earbuds",
+      "image_url": "",
+      "date_created": "2026-12-06T10:00:00Z"
+    },
+    {
+      "id": 102,
+      "name": "Luxury Matte Chronograph Watch",
+      "sku": "WTC-MAT-102",
+      "price": "1850",
+      "regular_price": "2600",
+      "sale_price": "1850",
+      "currency": "BDT",
+      "stock_status": "instock",
+      "stock_quantity": 28,
+      "categories": "Fashion, Men Watches",
+      "short_description": "Waterproof stainless steel strap, scratch-resistant mineral glass & luxury gift box.",
+      "permalink": "https://example.com/product/matte-chronograph-watch",
+      "image_url": "",
+      "date_created": "2026-12-05T14:30:00Z"
+    }
+  ]
+}

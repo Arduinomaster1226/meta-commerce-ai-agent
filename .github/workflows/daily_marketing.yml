@@ -1,0 +1,85 @@
+name: Meta AI Autonomous Commerce Marketing
+
+on:
+  schedule:
+    # Daily full campaign at 03:00 UTC (9:00 AM BST)
+    - cron: "0 3 * * *"
+    # Check reactions, comments & sync orders every 2 hours
+    - cron: "0 */2 * * *"
+  repository_dispatch:
+    types: [new_product_added]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Run Mode"
+        type: choice
+        required: true
+        default: "daily"
+        options:
+          - daily
+          - engagement
+          - new_product
+      product_id:
+        description: "Specific WooCommerce Product ID (optional)"
+        required: false
+        default: "0"
+      dry_run:
+        description: "Dry-run without posting live to Meta"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  run-agents:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run 7-Agent Meta Marketing Pipeline
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          WC_STORE_URL: ${{ secrets.WC_STORE_URL }}
+          WP_APP_API_KEY: ${{ secrets.WP_APP_API_KEY }}
+          WC_CONSUMER_KEY: ${{ secrets.WC_CONSUMER_KEY }}
+          WC_CONSUMER_SECRET: ${{ secrets.WC_CONSUMER_SECRET }}
+          META_PAGE_ID: ${{ secrets.META_PAGE_ID }}
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+          META_IG_ACCOUNT_ID: ${{ secrets.META_IG_ACCOUNT_ID }}
+          META_THREADS_USER_ID: ${{ secrets.META_THREADS_USER_ID }}
+          META_THREADS_TOKEN: ${{ secrets.META_THREADS_TOKEN }}
+          META_AD_LIBRARY_TOKEN: ${{ secrets.META_AD_LIBRARY_TOKEN }}
+          IMGBB_API_KEY: ${{ secrets.IMGBB_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          MODE="${{ github.event.inputs.mode || (github.event_name == 'repository_dispatch' && 'new_product') || (github.event.schedule == '0 */2 * * *' && 'engagement') || 'daily' }}"
+          PID="${{ github.event.inputs.product_id || github.event.client_payload.product_id || '0' }}"
+          DRY="${{ github.event.inputs.dry_run || 'false' }}"
+          FLAG=""
+          if [ "$DRY" = "true" ]; then FLAG="--dry-run"; fi
+          python -u run_marketing_pipeline.py --mode "$MODE" --product-id "$PID" $FLAG
+      - name: Save Agent Reports, Blueprints & Creatives
+        if: always()
+        continue-on-error: true
+        run: |
+          git config user.name "meta-commerce-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add state/
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: update agent bio-data report and creatives [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
+            echo "No state changes to save."
+          fi

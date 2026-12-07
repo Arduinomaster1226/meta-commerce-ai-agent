@@ -1,0 +1,60 @@
+name: Build WordPress Plugin ZIP & Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: PHP Syntax Lint & Package WordPress Plugin ZIP
+        run: |
+          php -l wordpress-plugin/meta-ai-marketing-connector/meta-ai-marketing-connector.php
+          mkdir -p dist
+          (cd wordpress-plugin && zip -r ../dist/meta-ai-marketing-connector.zip meta-ai-marketing-connector)
+
+      - name: Setup Node & Java for Capacitor Android APK
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Build Android APK
+        run: |
+          cd mobile-app
+          npm install
+          npx cap add android
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../../dist/MetaCommerceAgent.apk
+
+      - name: Upload Downloadable Plugin ZIP & Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: meta-commerce-ai-dist
+          path: |
+            dist/meta-ai-marketing-connector.zip
+            dist/MetaCommerceAgent.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release on Tag
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/meta-ai-marketing-connector.zip
+            dist/MetaCommerceAgent.apk

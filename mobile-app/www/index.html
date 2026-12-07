@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Meta AI Commerce Agent</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="brand-tag">META COMMERCE AI</div>
+      <h1 id="storeTitle">Daily Agent Dashboard</h1>
+    </div>
+    <button id="refreshBtn" class="btn-icon" title="Sync Now">↻</button>
+  </header>
+
+  <main id="content" class="container"></main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="biodata"><span>📊</span>Bio-Data</button>
+    <button class="nav-btn" data-tab="orders"><span>📦</span>Orders</button>
+    <button class="nav-btn" data-tab="research"><span>🎯</span>Share &amp; Ads</button>
+    <button class="nav-btn" data-tab="settings"><span>⚙️</span>Connect</button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>

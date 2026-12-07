@@ -1,0 +1,13 @@
+{
+  "name": "meta-commerce-ai-mobile",
+  "version": "1.0.0",
+  "description": "Mobile Bio-Data, Order Confirmation & Market Blueprint App for Meta Commerce AI Agent",
+  "scripts": {
+    "build": "echo 'Static www assets ready'"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  }
+}
