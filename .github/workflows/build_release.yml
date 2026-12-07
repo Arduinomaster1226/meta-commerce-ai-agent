@@ -3,6 +3,13 @@ name: Build WordPress Plugin ZIP & Android APK
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
+    paths:
+      - "mobile-app/**"
+      - "wordpress-plugin/**"
+      - "scripts/sync_plugin_to_app.py"
+      - ".github/workflows/build_release.yml"
     tags:
       - "v*"
 
@@ -52,10 +59,12 @@ jobs:
             dist/MetaCommerceAgent.apk
           retention-days: 30
 
-      - name: Publish GitHub Release on Tag
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Publish Direct APK & Plugin Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'latest' }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'Latest Android APK & Plugin ZIP' }}
+          make_latest: true
           files: |
             dist/meta-ai-marketing-connector.zip
             dist/MetaCommerceAgent.apk
