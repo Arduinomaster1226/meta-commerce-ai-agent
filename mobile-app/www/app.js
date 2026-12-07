@@ -189,9 +189,12 @@ function renderControlTab(root) {
         <div class="kpi"><b style="font-size:14px;">${cfg.metaIgId ? "✅ Linked" : (hasIgScope ? "🟡 Link IG" : "⚪ Pending")}</b><span>Instagram</span></div>
         <div class="kpi"><b style="font-size:14px;">${cfg.metaMessengerSubscribed ? "✅ Active" : (hasMsgScope ? "🟡 Ready" : "⚪ Pending")}</b><span>Messenger DM</span></div>
       </div>
-      <div class="actions" style="margin-bottom:10px;">
+      <div class="actions" style="margin-bottom:8px;">
         <button id="btnMetaOAuth" class="btn btn-purple">🔐 Connect Facebook + IG + Messenger (OAuth)</button>
       </div>
+      <label class="meta-line" style="display:flex;align-items:center;gap:6px;margin-bottom:10px;cursor:pointer;">
+        <input id="chkIgEngage" type="checkbox" /> Include optional IG comments/messages scopes (if enabled in Meta App)
+      </label>
       <div class="status-box" style="margin-bottom:10px;">
         <b>OAuth Redirect URI</b> (add once in Meta App → Facebook Login → Valid OAuth Redirect URIs):<br/>
         <code>${esc(redirectUri)}</code>
@@ -279,8 +282,9 @@ function renderControlTab(root) {
 
   document.getElementById("btnMetaOAuth").onclick = () => {
     const c = readControlFormIntoCfg();
+    const incIg = Boolean(document.getElementById("chkIgEngage")?.checked);
     try {
-      const res = window.MetaControlHub.startMetaOAuth(c);
+      const res = window.MetaControlHub.startMetaOAuth(c, incIg);
       if (res.openedExternal) {
         setHubStatus(`🌐 Opened Meta OAuth in browser! After approving, copy the token from the web studio and paste below.`);
       }

@@ -247,10 +247,10 @@
     return DEFAULT_PAGES_ORIGIN;
   }
 
-  function startMetaOAuth(cfg) {
+  function startMetaOAuth(cfg, includeOptionalIgEngage = false) {
     const appId = (cfg && cfg.metaAppId) || DEFAULT_META_APP_ID;
     const redirect = getOAuthRedirectUri(cfg);
-    const scope = [
+    const scopes = [
       "pages_show_list",
       "pages_read_engagement",
       "pages_manage_posts",
@@ -259,10 +259,12 @@
       "pages_messaging",
       "instagram_basic",
       "instagram_content_publish",
-      "instagram_manage_comments",
-      "instagram_manage_messages",
       "business_management",
-    ].join(",");
+    ];
+    if (includeOptionalIgEngage) {
+      scopes.push("instagram_manage_comments", "instagram_manage_messages");
+    }
+    const scope = scopes.join(",");
     const url =
       `https://www.facebook.com/v21.0/dialog/oauth?client_id=${encodeURIComponent(appId)}` +
       `&redirect_uri=${encodeURIComponent(redirect)}` +
